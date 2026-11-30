@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 import bcrypt from 'bcryptjs';
-import { sql } from '@/lib/db';
+import { query } from '@/lib/db';
 import { signToken } from '@/lib/auth';
 
 export async function POST(request: NextRequest) {
@@ -21,11 +21,12 @@ export async function POST(request: NextRequest) {
     const avatarColor = avatarColors[Math.floor(Math.random() * avatarColors.length)];
 
     // Try to insert user
-    const result = await sql`
-      INSERT INTO users (username, email, password, full_name, avatar_color)
-      VALUES (${username}, ${email}, ${hashedPassword}, ${full_name}, ${avatarColor})
-      RETURNING id, username, email, full_name, avatar_color
-    `;
+    const result = await query(
+      `INSERT INTO users (username, email, password, full_name, avatar_color)
+       VALUES ($1, $2, $3, $4, $5)
+       RETURNING id, username, email, full_name, avatar_color`,
+      [username, email, hashedPassword, full_name, avatarColor]
+    );
 
     console.log('User created:', result[0]);
 

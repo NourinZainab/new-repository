@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { sql } from '@/lib/db';
+import { query } from '@/lib/db';
 import { getUserFromRequest, unauthorized } from '@/lib/auth';
 
 export async function GET(
@@ -14,12 +14,13 @@ export async function GET(
   const { id } = await params;
 
   try {
-    const result = await sql`
-      SELECT m.*, u.username, u.full_name, u.avatar_color as creator_avatar
-      FROM meetings m
-      JOIN users u ON m.created_by = u.id
-      WHERE m.id = ${id}
-    `;
+    const result = await query(
+      `SELECT m.*, u.username, u.full_name, u.avatar_color as creator_avatar
+       FROM meetings m
+       JOIN users u ON m.created_by = u.id
+       WHERE m.id = $1`,
+      [id]
+    );
 
     if (result.length === 0) {
       return Response.json({ error: 'Meeting not found' }, { status: 404 });
@@ -46,19 +47,20 @@ export async function PUT(
   try {
     const { title, description, start_time, end_time } = await request.json();
 
-    await sql`
-      UPDATE meetings
-      SET title = ${title}, description = ${description},
-          start_time = ${start_time}, end_time = ${end_time}
-      WHERE id = ${id}
-    `;
+    await query(
+      `UPDATE meetings
+       SET title = $1, description = $2, start_time = $3, end_time = $4
+       WHERE id = $5`,
+      [title, description, start_time, end_time, id]
+    );
 
-    const result = await sql`
-      SELECT m.*, u.username, u.full_name, u.avatar_color as creator_avatar
-      FROM meetings m
-      JOIN users u ON m.created_by = u.id
-      WHERE m.id = ${id}
-    `;
+    const result = await query(
+      `SELECT m.*, u.username, u.full_name, u.avatar_color as creator_avatar
+       FROM meetings m
+       JOIN users u ON m.created_by = u.id
+       WHERE m.id = $1`,
+      [id]
+    );
 
     if (result.length === 0) {
       return Response.json({ error: 'Meeting not found' }, { status: 404 });
@@ -83,7 +85,7 @@ export async function DELETE(
   const { id } = await params;
 
   try {
-    await sql`DELETE FROM meetings WHERE id = ${id}`;
+    await query('DELETE FROM meetings WHERE id = $1', [id]);
     return Response.json({ message: 'Meeting deleted successfully' });
   } catch (error) {
     console.error('Delete meeting error:', error);

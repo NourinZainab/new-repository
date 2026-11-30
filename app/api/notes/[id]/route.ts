@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { sql } from '@/lib/db';
+import { query } from '@/lib/db';
 import { getUserFromRequest, unauthorized, forbidden } from '@/lib/auth';
 
 export async function PUT(
@@ -24,9 +24,7 @@ export async function PUT(
     }
 
     // Check ownership
-    const noteCheck = await sql`
-      SELECT user_id FROM notes WHERE id = ${id}
-    `;
+    const noteCheck = await query('SELECT user_id FROM notes WHERE id = $1', [id]);
 
     if (noteCheck.length === 0) {
       return Response.json({ error: 'Note not found' }, { status: 404 });
@@ -36,16 +34,15 @@ export async function PUT(
       return forbidden();
     }
 
-    await sql`
-      UPDATE notes SET content = ${content} WHERE id = ${id}
-    `;
+    await query('UPDATE notes SET content = $1 WHERE id = $2', [content, id]);
 
-    const result = await sql`
-      SELECT n.*, u.username, u.full_name, u.avatar_color
-      FROM notes n
-      JOIN users u ON n.user_id = u.id
-      WHERE n.id = ${id}
-    `;
+    const result = await query(
+      `SELECT n.*, u.username, u.full_name, u.avatar_color
+       FROM notes n
+       JOIN users u ON n.user_id = u.id
+       WHERE n.id = $1`,
+      [id]
+    );
 
     return Response.json(result[0]);
   } catch (error) {
@@ -67,9 +64,7 @@ export async function DELETE(
 
   try {
     // Check ownership
-    const noteCheck = await sql`
-      SELECT user_id FROM notes WHERE id = ${id}
-    `;
+    const noteCheck = await query('SELECT user_id FROM notes WHERE id = $1', [id]);
 
     if (noteCheck.length === 0) {
       return Response.json({ error: 'Note not found' }, { status: 404 });
@@ -79,7 +74,7 @@ export async function DELETE(
       return forbidden();
     }
 
-    await sql`DELETE FROM notes WHERE id = ${id}`;
+    await query('DELETE FROM notes WHERE id = $1', [id]);
     return Response.json({ message: 'Note deleted successfully' });
   } catch (error) {
     console.error('Delete note error:', error);

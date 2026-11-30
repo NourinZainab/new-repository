@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { sql } from '@/lib/db';
+import { query } from '@/lib/db';
 import { getUserFromRequest, unauthorized } from '@/lib/auth';
 
 export async function GET(request: NextRequest) {
@@ -13,25 +13,25 @@ export async function GET(request: NextRequest) {
     const start = searchParams.get('start');
     const end = searchParams.get('end');
 
-    let query;
+    let meetings;
     if (start && end) {
-      query = sql`
-        SELECT m.*, u.username, u.full_name, u.avatar_color as creator_avatar
-        FROM meetings m
-        JOIN users u ON m.created_by = u.id
-        WHERE m.start_time >= ${start} AND m.end_time <= ${end}
-        ORDER BY m.start_time ASC
-      `;
+      meetings = await query(
+        `SELECT m.*, u.username, u.full_name, u.avatar_color as creator_avatar
+         FROM meetings m
+         JOIN users u ON m.created_by = u.id
+         WHERE m.start_time >= $1 AND m.end_time <= $2
+         ORDER BY m.start_time ASC`,
+        [start, end]
+      );
     } else {
-      query = sql`
-        SELECT m.*, u.username, u.full_name, u.avatar_color as creator_avatar
-        FROM meetings m
-        JOIN users u ON m.created_by = u.id
-        ORDER BY m.start_time ASC
-      `;
+      meetings = await query(
+        `SELECT m.*, u.username, u.full_name, u.avatar_color as creator_avatar
+         FROM meetings m
+         JOIN users u ON m.created_by = u.id
+         ORDER BY m.start_time ASC`
+      );
     }
 
-    const meetings = await query;
     return Response.json(meetings);
   } catch (error) {
     console.error('Get meetings error:', error);
@@ -55,20 +55,22 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const result = await sql`
-      INSERT INTO meetings (title, description, start_time, end_time, created_by)
-      VALUES (${title}, ${description}, ${start_time}, ${end_time}, ${user.id})
-      RETURNING *
-    `;
+    const result = await query(
+      `INSERT INTO meetings (title, description, start_time, end_time, created_by)
+       VALUES ($1, $2, $3, $4, $5)
+       RETURNING *`,
+      [title, description, start_time, end_time, user.id]
+    );
 
     const meeting = result[0];
 
-    const fullMeeting = await sql`
-      SELECT m.*, u.username, u.full_name, u.avatar_color as creator_avatar
-      FROM meetings m
-      JOIN users u ON m.created_by = u.id
-      WHERE m.id = ${meeting.id}
-    `;
+    const fullMeeting = await query(
+      `SELECT m.*, u.username, u.full_name, u.avatar_color as creator_avatar
+       FROM meetings m
+       JOIN users u ON m.created_by = u.id
+       WHERE m.id = $1`,
+      [meeting.id]
+    );
 
     return Response.json(fullMeeting[0], { status: 201 });
   } catch (error) {

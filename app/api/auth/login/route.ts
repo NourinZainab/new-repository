@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 import bcrypt from 'bcryptjs';
-import { sql } from '@/lib/db';
+import { query } from '@/lib/db';
 import { signToken } from '@/lib/auth';
 
 export async function POST(request: NextRequest) {
@@ -14,9 +14,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const result = await sql`
-      SELECT * FROM users WHERE email = ${email}
-    `;
+    const result = await query(
+      'SELECT * FROM users WHERE email = $1',
+      [email]
+    );
 
     const user = result[0];
 

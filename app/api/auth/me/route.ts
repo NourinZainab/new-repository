@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { sql } from '@/lib/db';
+import { query } from '@/lib/db';
 import { getUserFromRequest, unauthorized } from '@/lib/auth';
 
 export async function GET(request: NextRequest) {
@@ -9,11 +9,12 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const result = await sql`
-      SELECT id, username, email, full_name, avatar_color
-      FROM users
-      WHERE id = ${user.id}
-    `;
+    const result = await query(
+      `SELECT id, username, email, full_name, avatar_color
+       FROM users
+       WHERE id = $1`,
+      [user.id]
+    );
 
     if (result.length === 0) {
       return Response.json({ error: 'User not found' }, { status: 404 });

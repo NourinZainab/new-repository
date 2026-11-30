@@ -4,12 +4,14 @@ import { getUserFromRequest, unauthorized, forbidden } from '@/lib/auth';
 
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   const user = getUserFromRequest(request);
   if (!user) {
     return unauthorized();
   }
+
+  const { id } = await params;
 
   try {
     const { content } = await request.json();
@@ -23,7 +25,7 @@ export async function PUT(
 
     // Check ownership
     const noteCheck = await sql`
-      SELECT user_id FROM notes WHERE id = ${params.id}
+      SELECT user_id FROM notes WHERE id = ${id}
     `;
 
     if (noteCheck.length === 0) {
@@ -35,14 +37,14 @@ export async function PUT(
     }
 
     await sql`
-      UPDATE notes SET content = ${content} WHERE id = ${params.id}
+      UPDATE notes SET content = ${content} WHERE id = ${id}
     `;
 
     const result = await sql`
       SELECT n.*, u.username, u.full_name, u.avatar_color
       FROM notes n
       JOIN users u ON n.user_id = u.id
-      WHERE n.id = ${params.id}
+      WHERE n.id = ${id}
     `;
 
     return Response.json(result[0]);
@@ -54,17 +56,19 @@ export async function PUT(
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   const user = getUserFromRequest(request);
   if (!user) {
     return unauthorized();
   }
 
+  const { id } = await params;
+
   try {
     // Check ownership
     const noteCheck = await sql`
-      SELECT user_id FROM notes WHERE id = ${params.id}
+      SELECT user_id FROM notes WHERE id = ${id}
     `;
 
     if (noteCheck.length === 0) {
@@ -75,7 +79,7 @@ export async function DELETE(
       return forbidden();
     }
 
-    await sql`DELETE FROM notes WHERE id = ${params.id}`;
+    await sql`DELETE FROM notes WHERE id = ${id}`;
     return Response.json({ message: 'Note deleted successfully' });
   } catch (error) {
     console.error('Delete note error:', error);

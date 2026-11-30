@@ -4,19 +4,21 @@ import { getUserFromRequest, unauthorized } from '@/lib/auth';
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   const user = getUserFromRequest(request);
   if (!user) {
     return unauthorized();
   }
 
+  const { id } = await params;
+
   try {
     const notes = await sql`
       SELECT n.*, u.username, u.full_name, u.avatar_color
       FROM notes n
       JOIN users u ON n.user_id = u.id
-      WHERE n.meeting_id = ${params.id}
+      WHERE n.meeting_id = ${id}
       ORDER BY n.created_at ASC
     `;
 
@@ -29,12 +31,14 @@ export async function GET(
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   const user = getUserFromRequest(request);
   if (!user) {
     return unauthorized();
   }
+
+  const { id } = await params;
 
   try {
     const { content } = await request.json();
@@ -48,7 +52,7 @@ export async function POST(
 
     const result = await sql`
       INSERT INTO notes (meeting_id, user_id, content)
-      VALUES (${params.id}, ${user.id}, ${content})
+      VALUES (${id}, ${user.id}, ${content})
       RETURNING *
     `;
 

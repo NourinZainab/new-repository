@@ -1,0 +1,41 @@
+import { NextRequest } from 'next/server';
+import bcrypt from 'bcryptjs';
+import { sql } from '@/lib/db';
+import { signToken } from '@/lib/auth';
+
+export async function POST(request: NextRequest) {
+  try {
+    const { username, email, password, full_name } = await request.json();
+
+    if (!username || !email || !password || !full_name) {
+      return Response.json(
+        { error: 'All fields are required' },
+        { status: 400 }
+      );
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+    const avatarColors = ['#6366f1', '#8b5cf6', '#ec4899', '#f59e0b', '#10b981', '#06b6d4'];
+    const avatarColor = avatarColors[Math.floor(Math.random() * avatarColors.length)];
+
+    const result = await sql`
+      INSERT INTO users (username, email, password, full_name, avatar_color)
+      VALUES (${username}, ${email}, ${hashedPassword}, ${full_name}, ${avatarColor})
+      RETURNING id, username, email, full_name, avatar_color
+    `;
+
+    const user = result[0];
+    const token = signToken({ id: user.id, email: user.email });
+
+    return Response.json({ token, user });
+  } catch (error: any) {
+    if (error.message?.includes('unique')) {
+      return Response.json(
+        { error: 'Username or email already exists' },
+        { status: 400 }
+      );
+    }
+    console.error('Registration error:', error);
+    return Response.json({ error: 'Registration failed' }, { status: 500 });
+  }
+}

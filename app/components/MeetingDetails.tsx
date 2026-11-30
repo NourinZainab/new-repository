@@ -89,6 +89,38 @@ export function MeetingDetails({ meeting, onClose, onEdit, onDelete }: MeetingDe
     }
   };
 
+  // Group notes by user
+  const getGroupedNotes = () => {
+    // Group notes by user_id
+    const grouped = notes.reduce((acc, note) => {
+      if (!acc[note.user_id]) {
+        acc[note.user_id] = {
+          user_id: note.user_id,
+          username: note.username,
+          full_name: note.full_name,
+          avatar_color: note.avatar_color,
+          notes: [],
+        };
+      }
+      acc[note.user_id].notes.push(note);
+      return acc;
+    }, {} as Record<number, { user_id: number; username: string; full_name: string; avatar_color: string; notes: Note[] }>);
+
+    // Convert to array and sort by most recent note (newest first)
+    const groupedArray = Object.values(grouped).map(group => ({
+      ...group,
+      // Sort notes within each group by created_at DESC (newest first)
+      notes: [...group.notes].sort((a, b) => 
+        new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      ),
+      // Get the most recent note timestamp for sorting groups
+      mostRecentNoteTime: Math.max(...group.notes.map(n => new Date(n.created_at).getTime())),
+    }));
+
+    // Sort groups by most recent note (newest first)
+    return groupedArray.sort((a, b) => b.mostRecentNoteTime - a.mostRecentNoteTime);
+  };
+
   const handleAddNote = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newNote.trim()) return;
@@ -263,80 +295,100 @@ export function MeetingDetails({ meeting, onClose, onEdit, onDelete }: MeetingDe
         <div className="flex-1 overflow-y-auto p-6">
           <h3 className="text-lg font-semibold mb-4 text-gray-800">Meeting Notes</h3>
 
-          <div className="space-y-4 mb-6">
+          <div className="space-y-6 mb-6">
             {notes.length === 0 ? (
               <p className="text-gray-500 text-center py-8">No notes yet. Be the first to add one!</p>
             ) : (
-              notes.map((note) => (
-                <div key={note.id} className="bg-gray-50 rounded-lg p-4">
-                  <div className="flex items-start gap-3">
+              getGroupedNotes().map((userGroup) => (
+                <div 
+                  key={userGroup.user_id} 
+                  className="bg-gradient-to-br from-gray-50 to-gray-100 rounded-xl p-5 border border-gray-200 shadow-sm hover:shadow-md transition-shadow"
+                >
+                  {/* User Header */}
+                  <div className="flex items-center gap-3 mb-4 pb-3 border-b border-gray-200">
                     <div
-                      className="w-10 h-10 rounded-full flex items-center justify-center text-white font-semibold flex-shrink-0"
-                      style={{ backgroundColor: note.avatar_color }}
+                      className="w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-lg shadow-md"
+                      style={{ backgroundColor: userGroup.avatar_color }}
                     >
-                      {getInitials(note.full_name)}
+                      {getInitials(userGroup.full_name)}
                     </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between mb-1">
-                        <span className="font-semibold text-gray-800">{note.full_name}</span>
-                        <span className="text-xs text-gray-500">
-                          {format(new Date(note.created_at), 'MMM d, h:mm a')}
-                        </span>
-                      </div>
-                      
-                      {editingNoteId === note.id ? (
-                        // Edit Mode
-                        <div className="mt-2">
-                          <textarea
-                            value={editContent}
-                            onChange={(e) => setEditContent(e.target.value)}
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent resize-none text-gray-900"
-                            rows={3}
-                          />
-                          <div className="flex gap-2 mt-2">
-                            <button
-                              onClick={() => handleUpdateNote(note.id)}
-                              className="text-xs text-indigo-600 hover:text-indigo-800 flex items-center gap-1 px-2 py-1 bg-indigo-50 rounded"
-                            >
-                              <Send size={12} />
-                              <span>Save</span>
-                            </button>
-                            <button
-                              onClick={cancelEditNote}
-                              className="text-xs text-gray-600 hover:text-gray-800 flex items-center gap-1 px-2 py-1 bg-gray-100 rounded"
-                            >
-                              <X size={12} />
-                              <span>Cancel</span>
-                            </button>
-                          </div>
-                        </div>
-                      ) : (
-                        // View Mode
-                        <>
-                          <p className="text-gray-700 whitespace-pre-wrap break-words">{note.content}</p>
-                          {user && user.id === note.user_id && (
-                            <div className="flex gap-3 mt-2">
+                    <div className="flex-1">
+                      <h4 className="font-bold text-gray-800 text-lg">{userGroup.full_name}</h4>
+                      <p className="text-sm text-gray-500">
+                        {userGroup.notes.length} {userGroup.notes.length === 1 ? 'note' : 'notes'}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* User's Notes */}
+                  <div className="space-y-3">
+                    {userGroup.notes.map((note, index) => (
+                      <div 
+                        key={note.id} 
+                        className="bg-white rounded-lg p-4 border border-gray-200 hover:border-indigo-300 transition-colors"
+                      >
+                        <div className="flex items-start justify-between mb-2">
+                          <span className="text-xs text-gray-500 flex items-center gap-1">
+                            <span className="inline-block w-1.5 h-1.5 bg-indigo-500 rounded-full"></span>
+                            {format(new Date(note.created_at), 'MMM d, h:mm a')}
+                          </span>
+                          {user && user.id === note.user_id && !editingNoteId && (
+                            <div className="flex gap-2">
                               <button
                                 onClick={() => startEditNote(note)}
-                                className="text-xs text-indigo-600 hover:text-indigo-800 flex items-center gap-1"
+                                className="text-xs text-indigo-600 hover:text-indigo-800 hover:bg-indigo-50 px-2 py-1 rounded transition"
                                 title="Edit Note"
                               >
-                                <Edit2 size={12} />
-                                <span>Edit</span>
+                                <Edit2 size={12} className="inline mr-1" />
+                                Edit
                               </button>
                               <button
                                 onClick={() => handleDeleteNote(note.id)}
-                                className="text-xs text-red-600 hover:text-red-800 flex items-center gap-1"
+                                className="text-xs text-red-600 hover:text-red-800 hover:bg-red-50 px-2 py-1 rounded transition"
                                 title="Delete Note"
                               >
-                                <Trash2 size={12} />
-                                <span>Delete</span>
+                                <Trash2 size={12} className="inline mr-1" />
+                                Delete
                               </button>
                             </div>
                           )}
-                        </>
-                      )}
-                    </div>
+                        </div>
+
+                        {editingNoteId === note.id ? (
+                          // Edit Mode
+                          <div>
+                            <textarea
+                              value={editContent}
+                              onChange={(e) => setEditContent(e.target.value)}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent resize-none text-gray-900"
+                              rows={3}
+                              autoFocus
+                            />
+                            <div className="flex gap-2 mt-3">
+                              <button
+                                onClick={() => handleUpdateNote(note.id)}
+                                className="text-sm text-white bg-indigo-600 hover:bg-indigo-700 px-3 py-1.5 rounded-lg flex items-center gap-1 transition"
+                              >
+                                <Send size={14} />
+                                <span>Save</span>
+                              </button>
+                              <button
+                                onClick={cancelEditNote}
+                                className="text-sm text-gray-700 bg-gray-100 hover:bg-gray-200 px-3 py-1.5 rounded-lg flex items-center gap-1 transition"
+                              >
+                                <X size={14} />
+                                <span>Cancel</span>
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          // View Mode
+                          <p className="text-gray-700 whitespace-pre-wrap break-words leading-relaxed">
+                            {note.content}
+                          </p>
+                        )}
+                      </div>
+                    ))}
                   </div>
                 </div>
               ))

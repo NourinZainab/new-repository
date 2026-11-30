@@ -290,7 +290,7 @@ export function MeetingDetails({ meeting, onClose, onEdit, onDelete }: MeetingDe
                           <textarea
                             value={editContent}
                             onChange={(e) => setEditContent(e.target.value)}
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent resize-none"
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent resize-none text-gray-900"
                             rows={3}
                           />
                           <div className="flex gap-2 mt-2">
@@ -352,7 +352,7 @@ export function MeetingDetails({ meeting, onClose, onEdit, onDelete }: MeetingDe
                   onChange={(e) => setNewNote(e.target.value)}
                   placeholder="Add a note... (or use voice input)"
                   rows={3}
-                  className="w-full px-3 py-2 pr-12 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent resize-none"
+                  className="w-full px-3 py-2 pr-12 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent resize-none text-gray-900 placeholder:text-gray-400"
                   disabled={loading}
                 />
                 {isSupported && (

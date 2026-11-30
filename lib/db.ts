@@ -9,6 +9,8 @@ export const sql = neon(process.env.DATABASE_URL);
 // Initialize database tables
 export async function initDB() {
   try {
+    console.log('Initializing database tables...');
+    
     // Users table
     await sql`
       CREATE TABLE IF NOT EXISTS users (
@@ -21,6 +23,7 @@ export async function initDB() {
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       )
     `;
+    console.log('✓ Users table ready');
 
     // Meetings table
     await sql`
@@ -34,6 +37,7 @@ export async function initDB() {
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       )
     `;
+    console.log('✓ Meetings table ready');
 
     // Notes table
     await sql`
@@ -45,9 +49,12 @@ export async function initDB() {
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       )
     `;
+    console.log('✓ Notes table ready');
 
-    console.log('Database tables initialized');
+    console.log('✅ Database initialization complete');
+    return true;
   } catch (error) {
-    console.error('Database initialization error:', error);
+    console.error('❌ Database initialization error:', error);
+    throw error;
   }
 }

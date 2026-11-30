@@ -42,9 +42,10 @@ export default function Dashboard() {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await response.json();
-      setMeetings(data);
+      setMeetings(Array.isArray(data) ? data : []);
     } catch (error) {
       console.error('Failed to load meetings:', error);
+      setMeetings([]);
     } finally {
       setLoading(false);
     }
